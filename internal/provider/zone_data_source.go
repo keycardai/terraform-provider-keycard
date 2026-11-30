@@ -54,6 +54,14 @@ func (d *ZoneDataSource) Schema(ctx context.Context, req datasource.SchemaReques
 						MarkdownDescription: "Whether Dynamic Client Registration (DCR) is enabled.",
 						Computed:            true,
 					},
+					"session_max_lifetime_seconds": schema.Int64Attribute{
+						MarkdownDescription: "Maximum age in seconds of a regular session.",
+						Computed:            true,
+					},
+					"background_session_max_lifetime_seconds": schema.Int64Attribute{
+						MarkdownDescription: "Maximum age in seconds of a background session.",
+						Computed:            true,
+					},
 					"issuer_uri": schema.StringAttribute{
 						MarkdownDescription: "OAuth 2.0 issuer URI for this zone.",
 						Computed:            true,

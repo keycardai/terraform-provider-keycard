@@ -66,7 +66,9 @@ Read-Only:
 
 Read-Only:
 
+- `background_session_max_lifetime_seconds` (Number) Maximum age in seconds of a background session.
 - `dcr_enabled` (Boolean) Whether Dynamic Client Registration (DCR) is enabled.
 - `issuer_uri` (String) OAuth 2.0 issuer URI for this zone.
 - `pkce_required` (Boolean) Whether PKCE (Proof Key for Code Exchange) is required for authorization code flows.
 - `redirect_uri` (String) OAuth 2.0 redirect URI for this zone.
+- `session_max_lifetime_seconds` (Number) Maximum age in seconds of a regular session.
