@@ -17,7 +17,7 @@ resource "keycard_zone" "custom" {
   oauth2 = {
     pkce_required                           = false  # Disable PKCE requirement
     dcr_enabled                             = true   # Enable Dynamic Client Registration
-    session_max_lifetime_seconds            = 86400  # 1 day
+    session_max_lifetime_seconds            = 43200  # 12 hours
     background_session_max_lifetime_seconds = 604800 # 7 days
   }
 }

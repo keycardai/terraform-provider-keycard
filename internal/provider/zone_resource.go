@@ -143,7 +143,7 @@ func (r *ZoneResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 						},
 					},
 					"session_max_lifetime_seconds": schema.Int64Attribute{
-						MarkdownDescription: "Maximum age in seconds of a regular session. Valid range: 3,600 to 31,536,000 seconds. Keycard defaults to 7,776,000 seconds (90 days) on creation.",
+						MarkdownDescription: "Maximum age in seconds of a regular session. Valid range: 3,600 to 31,536,000 seconds. Keycard defaults to 86,400 seconds (24 hours) on creation.",
 						Optional:            true,
 						Computed:            true,
 						Validators: []validator.Int64{

@@ -3125,8 +3125,8 @@ components:
         session_max_lifetime_seconds:
           minimum: 3600
           maximum: 31536000
-          default: 7776000
-          description: "Maximum age of a regular session. Range: 1 hour to 1 year. Default: 90 days."
+          default: 86400
+          description: "Maximum age of a regular session. Range: 1 hour to 1 year. Default: 24 hours."
           type: integer
         background_session_max_lifetime_seconds:
           minimum: 3600
@@ -3158,7 +3158,7 @@ components:
           minimum: 3600
           maximum: 31536000
           nullable: true
-          description: "Maximum age of a regular session. Range: 1 hour to 1 year. Default: 90 days."
+          description: "Maximum age of a regular session. Range: 1 hour to 1 year. Default: 24 hours."
           type: integer
         background_session_max_lifetime_seconds:
           minimum: 3600

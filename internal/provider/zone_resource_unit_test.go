@@ -20,7 +20,7 @@ func TestZoneSessionLifetimes(t *testing.T) {
 	const background = "background_session_max_lifetime_seconds"
 	var mu sync.Mutex
 	var description *string
-	lifetimes := map[string]int{regular: 7776000, background: 7776000}
+	lifetimes := map[string]int{regular: 86400, background: 7776000}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch req.Method + " " + req.URL.Path {
@@ -55,8 +55,12 @@ func TestZoneSessionLifetimes(t *testing.T) {
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
-			if req.Method == http.MethodPost && body.Protocols.OAuth2[background] != nil {
-				t.Error("create sent an omitted background session lifetime")
+			if req.Method == http.MethodPost {
+				for _, field := range []string{regular, background} {
+					if body.Protocols.OAuth2[field] != nil {
+						t.Errorf("create sent an omitted %s", field)
+					}
+				}
 			}
 			description = body.Description
 			for _, field := range []string{regular, background} {
@@ -119,6 +123,10 @@ data "keycard_zone" "test" {
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
+			{
+				Config: config("", "null"),
+				Check:  check("86400", "7776000"),
+			},
 			{
 				Config: config(regular+" = 3600", "null"),
 				Check:  check("3600", "7776000"),
