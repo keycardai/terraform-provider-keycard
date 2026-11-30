@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -148,6 +149,9 @@ func (r *ZoneResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 						Validators: []validator.Int64{
 							int64validator.Between(3600, 31536000),
 						},
+						PlanModifiers: []planmodifier.Int64{
+							int64planmodifier.UseStateForUnknown(),
+						},
 					},
 					"background_session_max_lifetime_seconds": schema.Int64Attribute{
 						MarkdownDescription: "Maximum age in seconds of a background session. Valid range: 3,600 to 31,536,000 seconds. Keycard defaults to 7,776,000 seconds (90 days) on creation.",
@@ -155,6 +159,9 @@ func (r *ZoneResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 						Computed:            true,
 						Validators: []validator.Int64{
 							int64validator.Between(3600, 31536000),
+						},
+						PlanModifiers: []planmodifier.Int64{
+							int64planmodifier.UseStateForUnknown(),
 						},
 					},
 					"issuer_uri": schema.StringAttribute{

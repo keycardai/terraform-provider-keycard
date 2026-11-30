@@ -10,12 +10,16 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 func TestZoneSessionLifetimes(t *testing.T) {
 	const regular = "session_max_lifetime_seconds"
 	const background = "background_session_max_lifetime_seconds"
 	var mu sync.Mutex
+	var description *string
 	lifetimes := map[string]int{regular: 7776000, background: 7776000}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -41,7 +45,8 @@ func TestZoneSessionLifetimes(t *testing.T) {
 
 		if req.Method != http.MethodGet {
 			var body struct {
-				Protocols struct {
+				Description *string `json:"description"`
+				Protocols   struct {
 					OAuth2 map[string]json.RawMessage `json:"oauth2"`
 				} `json:"protocols"`
 			}
@@ -53,6 +58,7 @@ func TestZoneSessionLifetimes(t *testing.T) {
 			if req.Method == http.MethodPost && body.Protocols.OAuth2[background] != nil {
 				t.Error("create sent an omitted background session lifetime")
 			}
+			description = body.Description
 			for _, field := range []string{regular, background} {
 				if raw := body.Protocols.OAuth2[field]; raw != nil {
 					var seconds int
@@ -66,8 +72,9 @@ func TestZoneSessionLifetimes(t *testing.T) {
 			}
 		}
 		if err := json.NewEncoder(w).Encode(map[string]any{
-			"id":   "z1",
-			"name": "Lifetime test",
+			"id":          "z1",
+			"name":        "Lifetime test",
+			"description": description,
 			"protocols": map[string]any{"oauth2": map[string]any{
 				"pkce_required": true,
 				"dcr_enabled":   true,
@@ -80,7 +87,7 @@ func TestZoneSessionLifetimes(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	config := func(oauth2 string) string {
+	config := func(oauth2, description string) string {
 		return fmt.Sprintf(`
 provider "keycard" {
   endpoint      = %q
@@ -89,7 +96,8 @@ provider "keycard" {
 }
 
 resource "keycard_zone" "test" {
-  name = "Lifetime test"
+  name        = "Lifetime test"
+  description = %s
   oauth2 = {
     %s
   }
@@ -98,7 +106,7 @@ resource "keycard_zone" "test" {
 data "keycard_zone" "test" {
   id = keycard_zone.test.id
 }
-`, srv.URL, oauth2)
+`, srv.URL, description, oauth2)
 	}
 	check := func(regularValue, backgroundValue string) resource.TestCheckFunc {
 		return resource.ComposeAggregateTestCheckFunc(
@@ -112,16 +120,34 @@ data "keycard_zone" "test" {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: config(regular + " = 3600"),
+				Config: config(regular+" = 3600", "null"),
 				Check:  check("3600", "7776000"),
 			},
 			{
-				Config: config(regular + " = 86400\n" + background + " = 31536000"),
+				Config: config(regular+" = 86400\n"+background+" = 31536000", "null"),
 				Check:  check("86400", "31536000"),
 			},
 			{
-				Config: config(regular + " = 172800"),
+				Config: config(regular+" = 172800", "null"),
 				Check:  check("172800", "31536000"),
+			},
+			{
+				Config: config("", "null"),
+				Check:  check("172800", "31536000"),
+			},
+			{
+				Config: config("", `"Updated description"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(zoneResourceName, plancheck.ResourceActionUpdate),
+						plancheck.ExpectKnownValue(zoneResourceName, tfjsonpath.New("oauth2").AtMapKey(regular), knownvalue.Int64Exact(172800)),
+						plancheck.ExpectKnownValue(zoneResourceName, tfjsonpath.New("oauth2").AtMapKey(background), knownvalue.Int64Exact(31536000)),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(zoneResourceName, "description", "Updated description"),
+					check("172800", "31536000"),
+				),
 			},
 		},
 	})
