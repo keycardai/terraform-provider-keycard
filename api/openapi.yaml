@@ -3045,6 +3045,16 @@ components:
       description: OAuth 2.0 protocol configuration for a zone
       type: object
       properties:
+        session_max_lifetime_seconds:
+          minimum: 3600
+          maximum: 31536000
+          description: Maximum age of a regular session.
+          type: integer
+        background_session_max_lifetime_seconds:
+          minimum: 3600
+          maximum: 31536000
+          description: Maximum age of a background session.
+          type: integer
         issuer:
           description: OAuth 2.0 issuer identifier
           type: string
@@ -3080,6 +3090,8 @@ components:
           description: Whether Dynamic Client Registration is enabled
           type: boolean
       required:
+        - session_max_lifetime_seconds
+        - background_session_max_lifetime_seconds
         - issuer
         - authorization_server_metadata
         - authorization_endpoint
@@ -3110,6 +3122,18 @@ components:
       description: OAuth 2.0 protocol configuration for zone creation
       type: object
       properties:
+        session_max_lifetime_seconds:
+          minimum: 3600
+          maximum: 31536000
+          default: 86400
+          description: "Maximum age of a regular session. Range: 1 hour to 1 year. Default: 24 hours."
+          type: integer
+        background_session_max_lifetime_seconds:
+          minimum: 3600
+          maximum: 31536000
+          default: 7776000
+          description: "Maximum age of a background session. Range: 1 hour to 1 year. Default: 90 days."
+          type: integer
         pkce_required:
           description: Whether PKCE is required for authorization code flows
           type: boolean
@@ -3130,6 +3154,18 @@ components:
       description: OAuth 2.0 protocol configuration update for a zone (partial update)
       type: object
       properties:
+        session_max_lifetime_seconds:
+          minimum: 3600
+          maximum: 31536000
+          nullable: true
+          description: "Maximum age of a regular session. Range: 1 hour to 1 year. Default: 24 hours."
+          type: integer
+        background_session_max_lifetime_seconds:
+          minimum: 3600
+          maximum: 31536000
+          nullable: true
+          description: "Maximum age of a background session. Range: 1 hour to 1 year. Default: 90 days."
+          type: integer
         pkce_required:
           description: Whether PKCE is required for authorization code flows
           type: boolean

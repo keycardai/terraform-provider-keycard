@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -12,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -49,18 +51,22 @@ type ZoneResourceModel struct {
 
 // OAuth2Model describes the nested oauth2 block data model.
 type OAuth2Model struct {
-	PkceRequired types.Bool   `tfsdk:"pkce_required"`
-	DcrEnabled   types.Bool   `tfsdk:"dcr_enabled"`
-	IssuerUri    types.String `tfsdk:"issuer_uri"`
-	RedirectUri  types.String `tfsdk:"redirect_uri"`
+	PkceRequired                        types.Bool   `tfsdk:"pkce_required"`
+	DcrEnabled                          types.Bool   `tfsdk:"dcr_enabled"`
+	IssuerUri                           types.String `tfsdk:"issuer_uri"`
+	RedirectUri                         types.String `tfsdk:"redirect_uri"`
+	SessionMaxLifetimeSeconds           types.Int64  `tfsdk:"session_max_lifetime_seconds"`
+	BackgroundSessionMaxLifetimeSeconds types.Int64  `tfsdk:"background_session_max_lifetime_seconds"`
 }
 
 func (m OAuth2Model) AttributeTypes() map[string]attr.Type {
 	return map[string]attr.Type{
-		"pkce_required": types.BoolType,
-		"dcr_enabled":   types.BoolType,
-		"issuer_uri":    types.StringType,
-		"redirect_uri":  types.StringType,
+		"pkce_required":                types.BoolType,
+		"dcr_enabled":                  types.BoolType,
+		"issuer_uri":                   types.StringType,
+		"redirect_uri":                 types.StringType,
+		"session_max_lifetime_seconds": types.Int64Type,
+		"background_session_max_lifetime_seconds": types.Int64Type,
 	}
 }
 
@@ -134,6 +140,28 @@ func (r *ZoneResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 						Default:             booldefault.StaticBool(true),
 						PlanModifiers: []planmodifier.Bool{
 							boolplanmodifier.UseStateForUnknown(),
+						},
+					},
+					"session_max_lifetime_seconds": schema.Int64Attribute{
+						MarkdownDescription: "Maximum age in seconds of a regular session. Valid range: 3,600 to 31,536,000 seconds. Keycard defaults to 86,400 seconds (24 hours) on creation.",
+						Optional:            true,
+						Computed:            true,
+						Validators: []validator.Int64{
+							int64validator.Between(3600, 31536000),
+						},
+						PlanModifiers: []planmodifier.Int64{
+							int64planmodifier.UseStateForUnknown(),
+						},
+					},
+					"background_session_max_lifetime_seconds": schema.Int64Attribute{
+						MarkdownDescription: "Maximum age in seconds of a background session. Valid range: 3,600 to 31,536,000 seconds. Keycard defaults to 7,776,000 seconds (90 days) on creation.",
+						Optional:            true,
+						Computed:            true,
+						Validators: []validator.Int64{
+							int64validator.Between(3600, 31536000),
+						},
+						PlanModifiers: []planmodifier.Int64{
+							int64planmodifier.UseStateForUnknown(),
 						},
 					},
 					"issuer_uri": schema.StringAttribute{
@@ -214,6 +242,12 @@ func updateZoneModelFromAPIResponse(ctx context.Context, zone *client.Zone, data
 		IssuerUri:    types.StringValue(zone.Protocols.Oauth2.Issuer),
 		RedirectUri:  types.StringValue(zone.Protocols.Oauth2.RedirectUri),
 	}
+	if seconds := zone.Protocols.Oauth2.SessionMaxLifetimeSeconds; seconds != 0 {
+		oauth2Data.SessionMaxLifetimeSeconds = types.Int64Value(int64(seconds))
+	}
+	if seconds := zone.Protocols.Oauth2.BackgroundSessionMaxLifetimeSeconds; seconds != 0 {
+		oauth2Data.BackgroundSessionMaxLifetimeSeconds = types.Int64Value(int64(seconds))
+	}
 
 	oauth2Obj, objDiags := types.ObjectValueFrom(ctx, oauth2Data.AttributeTypes(), oauth2Data)
 	diags.Append(objDiags...)
@@ -286,6 +320,14 @@ func (r *ZoneResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 		if !oauth2Data.DcrEnabled.IsNull() && !oauth2Data.DcrEnabled.IsUnknown() {
 			createReq.Protocols.Oauth2.DcrEnabled = oauth2Data.DcrEnabled.ValueBoolPointer()
+		}
+		if !oauth2Data.SessionMaxLifetimeSeconds.IsNull() && !oauth2Data.SessionMaxLifetimeSeconds.IsUnknown() {
+			seconds := int(oauth2Data.SessionMaxLifetimeSeconds.ValueInt64())
+			createReq.Protocols.Oauth2.SessionMaxLifetimeSeconds = &seconds
+		}
+		if !oauth2Data.BackgroundSessionMaxLifetimeSeconds.IsNull() && !oauth2Data.BackgroundSessionMaxLifetimeSeconds.IsUnknown() {
+			seconds := int(oauth2Data.BackgroundSessionMaxLifetimeSeconds.ValueInt64())
+			createReq.Protocols.Oauth2.BackgroundSessionMaxLifetimeSeconds = &seconds
 		}
 	}
 
@@ -474,6 +516,12 @@ func (r *ZoneResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 		if !oauth2Data.DcrEnabled.IsNull() && !oauth2Data.DcrEnabled.IsUnknown() {
 			protocolUpdate.Oauth2.DcrEnabled = boolValueNullable(oauth2Data.DcrEnabled)
+		}
+		if !oauth2Data.SessionMaxLifetimeSeconds.IsNull() && !oauth2Data.SessionMaxLifetimeSeconds.IsUnknown() {
+			protocolUpdate.Oauth2.SessionMaxLifetimeSeconds = nullable.NewNullableWithValue(int(oauth2Data.SessionMaxLifetimeSeconds.ValueInt64()))
+		}
+		if !oauth2Data.BackgroundSessionMaxLifetimeSeconds.IsNull() && !oauth2Data.BackgroundSessionMaxLifetimeSeconds.IsUnknown() {
+			protocolUpdate.Oauth2.BackgroundSessionMaxLifetimeSeconds = nullable.NewNullableWithValue(int(oauth2Data.BackgroundSessionMaxLifetimeSeconds.ValueInt64()))
 		}
 
 		updateReq.Protocols = nullable.NewNullableWithValue(protocolUpdate)

@@ -29,9 +29,11 @@ resource "keycard_zone" "custom" {
   name        = "Custom OAuth2"
   description = "Zone with customized OAuth2 settings"
 
-  oauth2 {
-    pkce_required = false # Disable PKCE requirement
-    dcr_enabled   = true  # Enable Dynamic Client Registration
+  oauth2 = {
+    pkce_required                           = false  # Disable PKCE requirement
+    dcr_enabled                             = true   # Enable Dynamic Client Registration
+    session_max_lifetime_seconds            = 43200  # 12 hours
+    background_session_max_lifetime_seconds = 604800 # 7 days
   }
 }
 
@@ -98,8 +100,10 @@ Required:
 
 Optional:
 
+- `background_session_max_lifetime_seconds` (Number) Maximum age in seconds of a background session. Valid range: 3,600 to 31,536,000 seconds. Keycard defaults to 7,776,000 seconds (90 days) on creation.
 - `dcr_enabled` (Boolean) Whether Dynamic Client Registration (DCR) is enabled. Defaults to true.
 - `pkce_required` (Boolean) Whether PKCE (Proof Key for Code Exchange) is required for authorization code flows. Defaults to true.
+- `session_max_lifetime_seconds` (Number) Maximum age in seconds of a regular session. Valid range: 3,600 to 31,536,000 seconds. Keycard defaults to 86,400 seconds (24 hours) on creation.
 
 Read-Only:
 

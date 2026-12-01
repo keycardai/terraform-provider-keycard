@@ -14,9 +14,11 @@ resource "keycard_zone" "custom" {
   name        = "Custom OAuth2"
   description = "Zone with customized OAuth2 settings"
 
-  oauth2 {
-    pkce_required = false # Disable PKCE requirement
-    dcr_enabled   = true  # Enable Dynamic Client Registration
+  oauth2 = {
+    pkce_required                           = false  # Disable PKCE requirement
+    dcr_enabled                             = true   # Enable Dynamic Client Registration
+    session_max_lifetime_seconds            = 43200  # 12 hours
+    background_session_max_lifetime_seconds = 604800 # 7 days
   }
 }
 
