@@ -33,6 +33,7 @@ Run single test: `TF_ACC=1 go test -v -run TestAccZoneResource_basic ./internal/
 **OpenAPI-Driven**: The API client (`internal/client/client.gen.go`) is auto-generated from `api/openapi.yaml` using oapi-codegen. Never edit `client.gen.go` directly - modify the OpenAPI spec and run `make generate-client`.
 
 **Key Files**:
+- `provider/provider.go` - Public provider constructor for the Pulumi bridge
 - `internal/provider/provider.go` - Provider definition, resource/datasource registration
 - `internal/provider/provider_helpers.go` - Shared model mapping between Terraform and API types
 - `internal/client/setup.go` - API client initialization with OAuth2 and retry logic
