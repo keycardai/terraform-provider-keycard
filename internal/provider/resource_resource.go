@@ -46,6 +46,7 @@ type ResourceModel struct {
 	Identifier                types.String `tfsdk:"identifier"`
 	CredentialProviderID      types.String `tfsdk:"credential_provider_id"`
 	CredentialLifetimeSeconds types.Int64  `tfsdk:"credential_lifetime_seconds"`
+	JWTTyp                    types.String `tfsdk:"jwt_typ"`
 	ApplicationID             types.String `tfsdk:"application_id"`
 	Prefix                    types.Bool   `tfsdk:"prefix"`
 	Metadata                  types.Object `tfsdk:"metadata"`
@@ -120,6 +121,11 @@ func (r *ResourceResource) Schema(ctx context.Context, req resource.SchemaReques
 				MarkdownDescription: "Credential lifetime override in seconds, from 60 to 86400. Applies only when `credential_provider_id` is the zone provider. When unset, the default from the provider or zone is used.",
 				Optional:            true,
 				Validators:          []validator.Int64{int64validator.Between(60, 86400)},
+			},
+			"jwt_typ": schema.StringAttribute{
+				MarkdownDescription: "JWT header type for tokens issued by the zone. Use `JWT` for relying parties that do not accept `at+jwt`. When unset, the zone uses `at+jwt`.",
+				Optional:            true,
+				Validators:          []validator.String{stringvalidator.OneOf(string(client.ResourceJwtTypAtJwt), string(client.ResourceJwtTypJWT))},
 			},
 			"application_id": schema.StringAttribute{
 				MarkdownDescription: "The application that provides this resource.",
@@ -203,6 +209,9 @@ func (r *ResourceResource) Create(ctx context.Context, req resource.CreateReques
 	if !data.CredentialLifetimeSeconds.IsNull() && !data.CredentialLifetimeSeconds.IsUnknown() {
 		lifetime := int(data.CredentialLifetimeSeconds.ValueInt64())
 		createReq.CredentialLifetimeSeconds = &lifetime
+	}
+	if !data.JWTTyp.IsNull() && !data.JWTTyp.IsUnknown() {
+		createReq.JwtTyp = nullable.NewNullableWithValue(client.ResourceCreateJwtTyp(data.JWTTyp.ValueString()))
 	}
 
 	// Set description if provided
@@ -346,6 +355,20 @@ func (r *ResourceResource) Update(ctx context.Context, req resource.UpdateReques
 
 	// Build the update request
 	updateReq := client.ResourceUpdate{}
+	if !data.JWTTyp.IsUnknown() {
+		if !data.JWTTyp.IsNull() {
+			updateReq.JwtTyp = nullable.NewNullableWithValue(client.ResourceUpdateJwtTyp(data.JWTTyp.ValueString()))
+		} else if !req.State.Raw.IsNull() {
+			var previous types.String
+			resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("jwt_typ"), &previous)...)
+			if resp.Diagnostics.HasError() {
+				return
+			}
+			if !previous.IsNull() {
+				updateReq.JwtTyp = nullable.NewNullNullable[client.ResourceUpdateJwtTyp]()
+			}
+		}
+	}
 	if !data.CredentialLifetimeSeconds.IsUnknown() {
 		if data.CredentialLifetimeSeconds.IsNull() {
 			updateReq.CredentialLifetimeSeconds = nullable.NewNullNullable[int]()
@@ -522,6 +545,10 @@ func updateResourceModelFromAPIResponse(ctx context.Context, apiResource *client
 	data.ApplicationID = types.StringPointerValue(apiResource.ApplicationId)
 	data.Prefix = types.BoolValue(apiResource.Prefix)
 	data.CredentialLifetimeSeconds = nullableInt64Value(apiResource.CredentialLifetimeSeconds)
+	data.JWTTyp = types.StringNull()
+	if jwtTyp, err := apiResource.JwtTyp.Get(); err == nil {
+		data.JWTTyp = types.StringValue(string(jwtTyp))
+	}
 
 	// Set metadata
 	if apiResource.Metadata != nil && apiResource.Metadata.DocsUrl != nil {

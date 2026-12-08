@@ -72,3 +72,12 @@ resource "keycard_resource" "anthropic" {
   credential_provider_id      = var.zone_provider_id
   credential_lifetime_seconds = 3600
 }
+
+# Zone-issued client assertions for Microsoft Entra workload identity federation.
+resource "keycard_resource" "entra" {
+  name                   = "Microsoft Entra"
+  identifier             = "api://AzureADTokenExchange"
+  zone_id                = keycard_zone.production.id
+  credential_provider_id = var.zone_provider_id
+  jwt_typ                = "JWT"
+}

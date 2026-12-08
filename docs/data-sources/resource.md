@@ -46,6 +46,7 @@ resource "keycard_application_dependency" "calendar_dependency" {
 - `credential_lifetime_seconds` (Number) Credential lifetime override in seconds. Null when the default from the provider or zone is used.
 - `credential_provider_id` (String) The provider that issues credentials for accessing this resource. May be empty.
 - `description` (String) Optional description of the resource's purpose. May be empty.
+- `jwt_typ` (String) JWT header type configured for tokens issued by the zone. Null means the zone uses the default `at+jwt`.
 - `metadata` (Attributes) Metadata associated with the resource. May be empty. (see [below for nested schema](#nestedatt--metadata))
 - `name` (String) Human-readable name for the resource.
 - `oauth2` (Attributes) OAuth2 configuration for the resource. May be empty. (see [below for nested schema](#nestedatt--oauth2))
