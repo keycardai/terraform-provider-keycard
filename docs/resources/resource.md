@@ -113,7 +113,7 @@ resource "keycard_resource" "entra" {
 - `application_id` (String) The application that provides this resource.
 - `credential_lifetime_seconds` (Number) Credential lifetime override in seconds, from 60 to 86400. Applies only when `credential_provider_id` is the zone provider. When unset, the default from the provider or zone is used.
 - `description` (String) Optional description of the resource's purpose.
-- `jwt_typ` (String) JWT header type for tokens issued by the zone. Allowed values are `at+jwt` and `JWT`. Use `JWT` for Microsoft Entra workload identity federation client assertions. When unset, the zone issues `at+jwt`.
+- `jwt_typ` (String) JWT header type for tokens issued by the zone. Use `JWT` for relying parties that do not accept `at+jwt`. When unset, the zone uses `at+jwt`.
 - `metadata` (Attributes) Metadata associated with the resource. (see [below for nested schema](#nestedatt--metadata))
 - `oauth2` (Attributes) OAuth2 configuration for the resource. (see [below for nested schema](#nestedatt--oauth2))
 - `prefix` (Boolean) When true, the resource identifier is treated as a URI prefix, protecting all URLs that share the identifier as a prefix at path/query/fragment boundaries. Protocol and hostname must match exactly. When multiple prefix resources satisfy an identifier query, the resource with the longest prefix is matched. Defaults to `false`.

@@ -123,7 +123,7 @@ func (r *ResourceResource) Schema(ctx context.Context, req resource.SchemaReques
 				Validators:          []validator.Int64{int64validator.Between(60, 86400)},
 			},
 			"jwt_typ": schema.StringAttribute{
-				MarkdownDescription: "JWT header type for tokens issued by the zone. Allowed values are `at+jwt` and `JWT`. Use `JWT` for Microsoft Entra workload identity federation client assertions. When unset, the zone issues `at+jwt`.",
+				MarkdownDescription: "JWT header type for tokens issued by the zone. Use `JWT` for relying parties that do not accept `at+jwt`. When unset, the zone uses `at+jwt`.",
 				Optional:            true,
 				Validators:          []validator.String{stringvalidator.OneOf(string(client.ResourceJwtTypAtJwt), string(client.ResourceJwtTypJWT))},
 			},
