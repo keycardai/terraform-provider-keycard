@@ -66,6 +66,10 @@ func (d *ResourceDataSource) Schema(ctx context.Context, req datasource.SchemaRe
 				MarkdownDescription: "Credential lifetime override in seconds. Null when the default from the provider or zone is used.",
 				Computed:            true,
 			},
+			"jwt_typ": schema.StringAttribute{
+				MarkdownDescription: "JWT header type configured for tokens issued by the zone. Null means the zone uses the default `at+jwt`.",
+				Computed:            true,
+			},
 			"application_id": schema.StringAttribute{
 				MarkdownDescription: "The application that provides this resource. May be empty.",
 				Computed:            true,
